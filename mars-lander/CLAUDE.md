@@ -37,7 +37,7 @@ When to update (at the end of a session, or when the user asks):
 2. Update "Current state" here: change what exists, move closed items out, add new open guesses / decisions, rewrite "Next step".
 3. Anything still in play (open guesses, TODOs, undecided choices) **must** be in "Current state", not only in the log. Keep "Current state" short; details go in the log.
 
-## Current state (as of Session 6, 2026-11-28)
+## Current state (as of Session 7, 2026-11-29)
 
 ### What exists (`src/`, 38 tests pass, typecheck clean)
 
@@ -69,12 +69,13 @@ When to update (at the end of a session, or when the user asks):
 - Big choice: (A) smarter rules vs (B) simulate and search. How plans are made (random, genetic, …).
 - Scoring draft in `src/SEARCH_AND_SCORE.md` (uncommitted notes): how to rank two crashed plans, etc.
 
-### In progress: D3 viz (`viz/`, not committed; local `tsconfig.json` includes `viz`)
+### In progress: D3 viz (`viz/`; `tsconfig.json` includes `viz`, `types: ["node"]`)
 
-- `viz/export.ts` (run with `npx tsx`): run plans through `simulate` with `onStep`, write JSON like `{ terrain, landingZone, paths: [{ status, trace }] }`. Open: status as number or name, which level first.
-- `viz/index.html`: D3 as an ES module from a CDN, served with `python3 -m http.server` (`fetch` fails on `file://`). `scaleLinear` (flip y), `d3.line` for terrain, `data().join()` for many paths.
+- `viz/export.ts` done (run with `npx tsx viz/export.ts`): `recordSimulateSteps(ship, plans, terrain, landingZone)` is pure and returns `Path[]`; `main` writes `viz/trace.json` (`{ terrain, landingZone, paths: [{ status, trace }] }`). Status saved as a **name** (`"CRASHED"`), converted only in viz via a `Record<ShipStatus, …>` map. Output checked against the 10-turn test.
+- Small leftovers: `getShipStatusLabel` still takes the map as a param (redundant); the level data is copied from `simulator.test.ts` (share it when a second level shows up); `viz/trace.json` is generated and not committed (gitignore it or not: undecided).
+- `viz/index.html` not started: D3 as an ES module from a CDN, served with `python3 -m http.server` from `viz/` (`fetch` fails on `file://`). `scaleLinear` (flip y), `d3.line` for terrain, `data().join()` for many paths.
 
 ### Next step
 
-- **Viz:** finish `viz/export.ts` and the first page. Milestone: terrain + pad + the 10-turn `-20 3` path, matching CodinGame.
+- **Viz:** write `viz/index.html`. Milestone: terrain + pad + the 10-turn `-20 3` path, matching the CodinGame replay.
 - **Then search / scoring:** how to compare two plans, especially two that both crash (pad at vSpeed −45 vs a slope 2000 units away)? Is `{ state, status }` enough for a score?

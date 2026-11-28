@@ -132,3 +132,17 @@ D3 viz plan (in progress, `viz/`, not committed yet; `tsconfig.json` `include` h
 - `viz/index.html`: D3 from a CDN as an ES module, served with `python3 -m http.server` (`fetch` fails on `file://`). Pieces: `scaleLinear` (flip y: game y = 0 is the ground), `d3.line` for terrain, `data().join()` for many paths.
 - First milestone: terrain + pad + the 10-turn path, matching CodinGame.
 
+
+## Session 7 (2026-11-29)
+
+**Viz export done** (`viz/export.ts`; 38 tests pass, typecheck clean). Running it writes `viz/trace.json` for the 10-turn `-20 3` plan. The last step matches the test (x 2541.1, y 2629.8, hSpeed 9.15, vSpeed −11.71, fuel 523), with 11 steps (0–10).
+
+- Question was "plans come from the search, so how does the export get them?" Answer: the export doesn't care where a plan comes from. It takes `Move[][]` (hand-made now, the search's output later) and **replays** each one through `simulate` with `onStep`. The search never knows the viz exists, same idea as Session 6's `onStep`.
+- Split into a pure `recordSimulateSteps(ship, plans, terrain, landingZone): Path[]` (no disk) and `writeToFile`, called once from `main`. Terrain and pad are shared, so they're passed once and sit at the top of the JSON. The ship is shared too (all plans in one level start from the same ship).
+- Status saved as a **name** (`"CRASHED"`), not the enum number: easier to read in the JSON and in D3. `src` keeps the enum (fast for the search). It's converted only in viz, for **both** `path.status` and every `trace[i].status`. `TraceStepViz = Omit<TraceStep, "status"> & { status: ShipStatusKeys }` makes the type checker catch a step left as a number.
+- `ShipStatus[status]` (the enum's reverse lookup) returns a plain `string` and needed an `as` cast. Replaced it with a `Record<ShipStatus, keyof typeof ShipStatus>` map, which TypeScript checks both ways (a new enum value or a typo won't compile).
+- The pad comes from `findLandingZone(terrain)`, not a placeholder, so the drawn pad is the one the sim judged against.
+- Output path uses `join(__dirname, "trace.json")`, because `"./trace.json"` depends on where the command is run from (the first run wrote it to the project root). The `try/catch` that only logged was dropped, so a failed write crashes loudly.
+- Bugs caught in review: `plans: [ {...} ]` is a one-element **tuple**, not an array. Trace steps kept numeric statuses while `path.status` was a name (fixed by the `Omit` type).
+
+Leftovers: `getShipStatusLabel` still takes the map as a param (redundant). Level data is copied from `simulator.test.ts`. `viz/trace.json` is generated and not committed.

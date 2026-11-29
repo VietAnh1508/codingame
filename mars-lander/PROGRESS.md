@@ -146,3 +146,20 @@ D3 viz plan (in progress, `viz/`, not committed yet; `tsconfig.json` `include` h
 - Bugs caught in review: `plans: [ {...} ]` is a one-element **tuple**, not an array. Trace steps kept numeric statuses while `path.status` was a name (fixed by the `Omit` type).
 
 Leftovers: `getShipStatusLabel` still takes the map as a param (redundant). Level data is copied from `simulator.test.ts`. `viz/trace.json` is generated and not committed.
+
+## Session 8 (2026-11-29)
+
+**Viz milestone done** (`viz/index.html`, not committed yet). Shows the terrain, the pad and every path in `trace.json`, coloured by status. Served from `viz/` with `python3 -m http.server`.
+
+- D3 is loaded with a plain `<script src=".../d3@7">` tag (global `d3`), not as an ES module.
+- Fit to screen: `viewBox="0 0 7000 3000"` plus CSS `100vw/100vh`. So all sizes (stroke width, later text and markers) are in **game units**, not pixels. `xScale` changes nothing. `yScale` flips y (range `[height, 0]`) so game y = 0 is at the bottom.
+- One `lineMaker` (`d3.line` reading `{x, y}`) draws everything: terrain, pad (`[start, end]`), and flights (`d.trace.map(step => ({ x: step.ship.x, y: step.ship.y }))`). Change the data, not the line maker.
+- Many paths: `selectAll("path.flight").data(trace.paths).join("path").attr("class", "flight")...`. `.join()` must come **before** the `.attr`s. The class in `selectAll` must match the one set, or a re-render adds duplicates and picks up the terrain paths. With `.data()`, each `d` is a whole `{ status, trace }`.
+- Colour map `shipStatusColor` (`FLYING` / `CRASHED` / `LANDED`) with `|| 'black'` as a fallback, so an unknown status still shows up.
+- Bugs found: an SVG path with no style is filled black with no stroke (looks like a blob). Game y is upside down without the flip.
+- "The 10-turn path is too short" was **not a bug**: about 41 right and 70 down, about 25 px on screen. Speeds are per turn, and a real landing takes 50–100+ turns.
+- `export.ts` now writes a 38-turn free fall (`0 0`) that crashes on the pad at x = 2500: last step y = 20.7, vSpeed −141. **CodinGame shows final y = 100**, which confirms the Session 5 guess: the game shows the **touch point**, the sim the end-of-turn point (here 80 units below the pad; the gap grows with crash speed).
+
+Ideas for the touch-point fix (not started, user hasn't decided when): the turn's move is a segment `cur → next`, and the touch point sits at a fraction t along it. `doesShipHitTerrain` only returns true/false, so it would need to return which segment it hit (or t). The `direction()` values for `cur` and `next` relative to the terrain line give t (they're 0 on the line). Use the same t for the speeds to fix the landing-speed TODO too. Test: free fall touch y must be exactly 100; then a slanted crash, compare x with the replay (the real in-turn path is a slight curve, so a straight line may be off a little).
+
+Leftovers: the pad and `LANDED` are both green (a landing would be hard to see). `export.ts` plan is exactly 38 moves (give it extra moves to also check that `simulate` stops at impact). Maybe draw a `-20 3` crash into a slope too (`plans` is a list).

@@ -98,10 +98,10 @@ function main() {
   };
 
   const move = {
-    rotationAngle: -20,
-    thrustPower: 3,
+    rotationAngle: 0,
+    thrustPower: 0,
   };
-  const plans: Move[][] = [Array.from({ length: 10 }, () => ({ ...move }))];
+  const plans: Move[][] = [Array.from({ length: 38 }, () => ({ ...move }))];
   const terrain: Point[] = [
     { x: 0, y: 100 },
     { x: 1000, y: 500 },

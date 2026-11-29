@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <style>
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    svg#container {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+
+<body>
+  <svg id="container" viewBox="0 0 7000 3000" preserveAspectRatio="xMidYMid meet"></svg>
+
+  <script>
+    const width = 7000;
+    const height = 3000;
+
+    const shipStatusColor = {
+      FLYING: 'blue',
+      CRASHED: 'red',
+      LANDED: 'green'
+    };
+
+    function render(trace) {
+      // Create the SVG container.
+      const svg = d3.select("#container");
+
+      const xScale = d3.scaleLinear()
+        .domain([0, width])
+        .range([0, width]);
+
+      const yScale = d3.scaleLinear()
+        .domain([0, height])
+        .range([height, 0]);
+
+      const lineMaker = d3.line()
+        .x(d => xScale(d.x))
+        .y(d => yScale(d.y));
+
+      // draw terrain
+      svg.append("path")
+        .datum(trace.terrain)
+        .attr("fill", "none")
+        .attr("stroke", "black")
+        .attr("stroke-width", 10)
+        .attr("d", lineMaker);
+
+      // draw landing zone
+      const { start, end } = trace.landingZone;
+      svg.append("path")
+        .datum([start, end])
+        .attr("fill", "none")
+        .attr("stroke", "green")
+        .attr("stroke-width", 15)
+        .attr("d", lineMaker);
+
+      svg.selectAll("path.flight")
+        .data(trace.paths)
+        .join("path")
+        .attr("class", "flight")
+        .attr("fill", "none")
+        .attr("stroke", d => shipStatusColor[d.status] || 'black')
+        .attr("stroke-width", 10)
+        .attr("d", d => lineMaker(d.trace.map(step => ({ x: step.ship.x, y: step.ship.y }))));
+    }
+
+    async function init() {
+      try {
+        const response = await fetch('trace.json');
+        const trace = await response.json();
+        render(trace);
+      } catch (err) {
+        console.error('Error loading trace.json', err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+
+</html>
